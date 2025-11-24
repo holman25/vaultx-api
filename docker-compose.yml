@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: vaultx-nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - vaultx-net
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    container_name: vaultx-api
+    working_dir: /var/www/html
+    env_file:
+      - .env               # que todo venga del .env
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      - mysql
+      # - redis           # si NO usas redis aún, comenta esta línea
+    networks:
+      - vaultx-net
+
+  mysql:
+    image: mysql:8.0
+    container_name: vaultx-mysql
+    environment:
+      MYSQL_DATABASE: vaultx       # <- antes decía weather_chat
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: laravel
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3308:3306"
+    volumes:
+      - vaultx-mysql:/var/lib/mysql
+    networks:
+      - vaultx-net
+
+
+
+networks:
+  vaultx-net:
+
+volumes:
+  vaultx-mysql:
